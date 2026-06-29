@@ -1,52 +1,181 @@
-import Image from "next/image";
+"use client";
+
+import { useEffect } from "react";
+import Link from "next/link";
+import { ArrowRight, LifeBuoy, Sparkles } from "lucide-react";
+import { usePostsStore } from "@/lib/stores/usePostsStore";
+import { useResourcesStore } from "@/lib/stores/useResourcesStore";
+import { Hero } from "@/components/home/Hero";
+import { Pillars } from "@/components/home/Pillars";
+import { Testimonials } from "@/components/home/Testimonials";
+import { CtaBand } from "@/components/home/CtaBand";
+import { ArticleCard } from "@/components/ArticleCard";
+import { ResourceCard } from "@/components/ResourceCard";
+import {
+  ArticleCardSkeleton,
+  ResourceCardSkeleton,
+  EmptyState,
+  ErrorState,
+} from "@/components/States";
+import { Reveal, RevealGroup, RevealItem } from "@/components/Reveal";
 
 export default function Home() {
+  const {
+    items: posts,
+    loading: postsLoading,
+    error: postsError,
+    fetchPosts,
+  } = usePostsStore();
+  const {
+    items: resources,
+    loading: resourcesLoading,
+    error: resourcesError,
+    fetchResources,
+  } = useResourcesStore();
+
+  useEffect(() => {
+    fetchPosts();
+    fetchResources();
+  }, [fetchPosts, fetchResources]);
+
+  const latestPosts = posts.slice(0, 3);
+  const featuredPost = posts[0] ?? null;
+  const keyResources = resources.slice(0, 3);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
+    <>
+      <Hero />
+      <Pillars />
 
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+      {/* ===== Latest articles ===== */}
+      <section className="bg-paper px-6 py-20 lg:py-28">
+        <div className="mx-auto max-w-7xl">
+          <Reveal className="flex flex-wrap items-end justify-between gap-6">
+            <div className="max-w-2xl">
+              <span className="text-[12px] font-semibold uppercase tracking-[0.22em] text-emerald">
+                <Sparkles className="mr-1.5 inline h-3.5 w-3.5" />
+                Derniers articles
+              </span>
+              <h2 className="mt-4 font-display text-4xl font-semibold leading-tight text-ink lg:text-5xl">
+                S&apos;informer pour mieux comprendre
+              </h2>
+              <p className="mt-4 text-lg leading-relaxed text-muted">
+                Des articles fondés sur des données vérifiées, rédigés par notre
+                équipe pour éclairer sans culpabiliser.
+              </p>
+            </div>
+            <Link
+              href="/articles"
+              className="group inline-flex shrink-0 items-center gap-2 rounded-full border border-ink/15 px-5 py-3 text-[14px] font-semibold text-ink transition-all duration-300 hover:border-emerald/40 hover:text-emerald"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+              Tous les articles
+              <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+            </Link>
+          </Reveal>
 
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          <div className="mt-12">
+            {/* Error */}
+            {postsError ? (
+              <ErrorState
+                message={postsError}
+                onRetry={() => fetchPosts()}
+              />
+            ) : postsLoading ? (
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <ArticleCardSkeleton key={i} />
+                ))}
+              </div>
+            ) : latestPosts.length === 0 ? (
+              <EmptyState
+                title="Aucun article pour l'instant"
+                message="Notre équipe prépare des articles sur l'addiction, l'impact psychologique et les contenus illégaux. Revenez bientôt pour les découvrir."
+                action={
+                  <Link
+                    href="/ressources"
+                    className="inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-[14px] font-semibold text-paper transition-colors hover:bg-emerald"
+                  >
+                    <LifeBuoy className="h-4 w-4" />
+                    Voir les ressources d'aide
+                  </Link>
+                }
+              />
+            ) : (
+              <RevealGroup className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {latestPosts.map((post) => (
+                  <RevealItem key={post.id}>
+                    <ArticleCard
+                      post={post}
+                      featured={featuredPost?.id === post.id}
+                    />
+                  </RevealItem>
+                ))}
+              </RevealGroup>
+            )}
+          </div>
         </div>
-      </main>
-    </div>
+      </section>
+
+      <Testimonials />
+
+      {/* ===== Key resources ===== */}
+      <section className="border-t border-ink/8 bg-paper-100/40 px-6 py-20 lg:py-28">
+        <div className="mx-auto max-w-7xl">
+          <Reveal className="flex flex-wrap items-end justify-between gap-6">
+            <div className="max-w-2xl">
+              <span className="text-[12px] font-semibold uppercase tracking-[0.22em] text-clay">
+                <LifeBuoy className="mr-1.5 inline h-3.5 w-3.5" />
+                Ressources d&apos;aide
+              </span>
+              <h2 className="mt-4 font-display text-4xl font-semibold leading-tight text-ink lg:text-5xl">
+                Des contacts pour ne pas rester seul·e
+              </h2>
+              <p className="mt-4 text-lg leading-relaxed text-muted">
+                Lignes d&apos;écoute, associations et conseils : un premier pas
+                vers l&apos;aide, gratuit et confidentiel.
+              </p>
+            </div>
+            <Link
+              href="/ressources"
+              className="group inline-flex shrink-0 items-center gap-2 rounded-full border border-ink/15 px-5 py-3 text-[14px] font-semibold text-ink transition-all duration-300 hover:border-clay/40 hover:text-clay"
+            >
+              Toutes les ressources
+              <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+            </Link>
+          </Reveal>
+
+          <div className="mt-12">
+            {resourcesError ? (
+              <ErrorState
+                message={resourcesError}
+                onRetry={() => fetchResources()}
+              />
+            ) : resourcesLoading ? (
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <ResourceCardSkeleton key={i} />
+                ))}
+              </div>
+            ) : keyResources.length === 0 ? (
+              <EmptyState
+                icon="lifebuoy"
+                title="Les ressources arrivent bientôt"
+                message="Nous référençons actuellement les lignes d'écoute et associations les plus adaptées. En attendant, en cas d'urgence appelez le 112."
+              />
+            ) : (
+              <RevealGroup className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {keyResources.map((resource) => (
+                  <RevealItem key={resource.id}>
+                    <ResourceCard resource={resource} />
+                  </RevealItem>
+                ))}
+              </RevealGroup>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <CtaBand />
+    </>
   );
 }
